@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Organizador Diario</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f4f6f9;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+    }
+    .app {
+      width: 100%;
+      max-width: 500px;
+      background: white;
+      margin: 20px;
+      padding: 20px;
+      border-radius: 20px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    }
+    h1 {
+      text-align: center;
+      color: #333;
+    }
+    .date-picker {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+    input[type="date"] {
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      font-size: 16px;
+    }
+    .task-input {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+    .task-input input {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+    .task-input button {
+      background: #4CAF50;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    .task-input button:hover {
+      background: #45a049;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+    li {
+      background: #f9f9f9;
+      margin: 8px 0;
+      padding: 12px;
+      border-radius: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: 0.3s;
+    }
+    li.completed {
+      text-decoration: line-through;
+      color: #888;
+      background: #e0e0e0;
+    }
+    .buttons {
+      display: flex;
+      gap: 5px;
+    }
+    .buttons button {
+      border: none;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    .complete-btn {
+      background: #2196F3;
+      color: white;
+    }
+    .delete-btn {
+      background: #f44336;
+      color: white;
+    }
+    .progress {
+      margin-top: 20px;
+    }
+    .progress-bar {
+      height: 20px;
+      border-radius: 10px;
+      background: #ddd;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0;
+      background: #4CAF50;
+      transition: width 0.3s;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>📅 Organizador Diario</h1>
+    <div class="date-picker">
+      <input type="date" id="datePicker">
+    </div>
+    <div class="task-input">
+      <input type="text" id="taskInput" placeholder="Escribe una tarea...">
+      <button onclick="addTask()">Añadir</button>
+    </div>
+    <ul id="taskList"></ul>
+    <div class="progress">
+      <p><b>Progreso del día:</b></p>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const taskInput = document.getElementById("taskInput");
+    const taskList = document.getElementById("taskList");
+    const datePicker = document.getElementById("datePicker");
+    const progressFill = document.getElementById("progressFill");
+
+    let tasks = {};
+    let selectedDate = new Date().toISOString().split("T")[0];
+
+    datePicker.value = selectedDate;
+
+    function saveTasks() {
+      localStorage.setItem("tasks", JSON.stringify(tasks));
+    }
+
+    function loadTasks() {
+      const saved = localStorage.getItem("tasks");
+      if (saved) tasks = JSON.parse(saved);
+      if (!tasks[selectedDate]) tasks[selectedDate] = [];
+      renderTasks();
+    }
+
+    function addTask() {
+      const text = taskInput.value.trim();
+      if (text === "") return;
+      tasks[selectedDate].push({ text, completed: false });
+      taskInput.value = "";
+      saveTasks();
+      renderTasks();
+    }
+
+    function toggleTask(index) {
+      tasks[selectedDate][index].completed = !tasks[selectedDate][index].completed;
+      saveTasks();
+      renderTasks();
+    }
+
+    function deleteTask(index) {
+      tasks[selectedDate].splice(index, 1);
+      saveTasks();
+      renderTasks();
+    }
+
+    function renderTasks() {
+      taskList.innerHTML = "";
+      let completedCount = 0;
+      tasks[selectedDate].forEach((task, i) => {
+        const li = document.createElement("li");
+        li.textContent = task.text;
+        if (task.completed) {
+          li.classList.add("completed");
+          completedCount++;
+        }
+        const btns = document.createElement("div");
+        btns.classList.add("buttons");
+
+        const completeBtn = document.createElement("button");
+        completeBtn.textContent = "✔";
+        completeBtn.classList.add("complete-btn");
+        completeBtn.onclick = () => toggleTask(i);
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.textContent = "✖";
+        deleteBtn.classList.add("delete-btn");
+        deleteBtn.onclick = () => deleteTask(i);
+
+        btns.appendChild(completeBtn);
+        btns.appendChild(deleteBtn);
+        li.appendChild(btns);
+
+        taskList.appendChild(li);
+      });
+      updateProgress(completedCount, tasks[selectedDate].length);
+    }
+
+    function updateProgress(completed, total) {
+      if (total === 0) {
+        progressFill.style.width = "0%";
+        return;
+      }
+      const percent = (completed / total) * 100;
+      progressFill.style.width = percent + "%";
+    }
+
+    datePicker.addEventListener("change", () => {
+      selectedDate = datePicker.value;
+      if (!tasks[selectedDate]) tasks[selectedDate] = [];
+      renderTasks();
+    });
+
+    loadTasks();
+  </script>
+</body>
+</html>
